@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/errors"
-	"github.com/golang-jwt/jwt"
+	"github.com/golang-jwt/jwt/v5"
 
 	"github.com/CSR-LC/csr-be/internal/generated/ent"
 	"github.com/CSR-LC/csr-be/internal/generated/swagger/models"
@@ -28,7 +28,7 @@ func APIKeyAuthFunc(key interface{}, userRepository domain.UserRepository) func(
 				return nil, TokenInvalidError()
 			}
 			return []byte(key.(string)), nil
-		})
+		}, jwt.WithIssuedAt())
 		if err != nil || !parsedToken.Valid {
 			return ctx, nil, TokenInvalidError()
 		}
