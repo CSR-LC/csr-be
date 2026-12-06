@@ -28,8 +28,6 @@ import (
 	"github.com/CSR-LC/csr-be/pkg/domain"
 )
 
-const subsetTestMaxSeconds = 3 * 60 // Maximum possible duration in seconds of a subset test (comparing equal timestamps brings difference due to the the processing time when creating offset with Now().AddDate())
-
 func TestIntegration_CreateEquipment(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping integration test")
@@ -503,8 +501,7 @@ func TestIntegration_BlockEquipment(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping integration test")
 	}
-	loc := time.UTC
-	tm := time.Now().In(loc)
+	tm := time.Now().UTC()
 
 	// In these number of days the blocking will start/end
 	startNumDays := 1
@@ -585,24 +582,7 @@ func TestIntegration_BlockEquipment(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, resp.IsCode(http.StatusOK))
 
-		dsG := startDate.In(loc)
-		deG := endDate.In(loc)
-
-		valStartDate, err := time.ParseInLocation(time.RFC3339Nano, resp.Payload.Items[1].StartDate.String(), loc)
-		require.NoError(t, err)
-		valEndDate, err := time.ParseInLocation(time.RFC3339Nano, resp.Payload.Items[1].EndDate.String(), loc)
-		require.NoError(t, err)
-
-		require.Equal(t, true,
-			(valStartDate.Year() == dsG.Year()) &&
-				(valStartDate.Month() == dsG.Month()) &&
-				(valStartDate.Day() == dsG.Day()),
-		)
-		require.Equal(t, true,
-			(valEndDate.Year() == deG.Year()) &&
-				(valEndDate.Month() == deG.Month()) &&
-				(valEndDate.Day() == deG.Day()),
-		)
+		requireUnavailabilityPeriod(t, resp.Payload.Items, startDate, endDate)
 	})
 
 	t.Run("Block Equipment is failed, equipment not found", func(t *testing.T) {
@@ -730,19 +710,7 @@ func TestIntegration_BlockEquipment(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, resp.IsCode(http.StatusOK))
 
-		dsG := startDate.In(loc)
-		deG := endDate.In(loc)
-
-		valStartDate, err := time.ParseInLocation(time.RFC3339Nano, resp.Payload.Items[1].StartDate.String(), loc)
-		require.NoError(t, err)
-		valEndDate, err := time.ParseInLocation(time.RFC3339Nano, resp.Payload.Items[1].EndDate.String(), loc)
-		require.NoError(t, err)
-
-		hysteresis := time.Duration(offsetStart)*24*time.Hour + subsetTestMaxSeconds*time.Second
-		assert.Equal(t, IsTimeEqualWithHysteresis(valStartDate, dsG, hysteresis), true)
-
-		hysteresis = time.Duration(offsetEnd)*24*time.Hour + subsetTestMaxSeconds*time.Second
-		assert.Equal(t, IsTimeEqualWithHysteresis(valEndDate, deG, hysteresis), true)
+		requireUnavailabilityPeriod(t, resp.Payload.Items, updateStartDate, updateEndDate)
 	})
 }
 
@@ -1107,34 +1075,14 @@ func getEquipmentStatus(ctx context.Context, client *client.Be, id int64, auth r
 	return *eq.Payload.Status, nil
 }
 
-func IsTimeEqualWithHysteresis(t1 time.Time, t2 time.Time, hyst time.Duration) bool {
-	diff := t1.Sub(t2).Abs()
-	return diff <= hyst
-}
-
-func TestIsTimeEqualWithHysteresis(t *testing.T) {
-	data := []struct {
-		t1       string
-		t2       string
-		hyst     string
-		layout   string
-		expected bool
-	}{
-		{"2024-06-04T12:30:45+02:00", "2024-06-04T12:30:45-03:00", "4h59m", time.RFC3339, false},
-		{"2024-06-04T12:30:45+02:00", "2024-06-04T12:30:45-03:00", "5h00m", time.RFC3339, true},
-		{"2024-06-04T12:30:45+02:00", "2024-06-04T12:30:45-03:00", "5h40m", time.RFC3339, true},
+func requireUnavailabilityPeriod(t *testing.T, items []*models.EquipmentUnavailabilityPeriods, start, end time.Time) {
+	t.Helper()
+	periods := make([][2]int64, 0, len(items))
+	for _, item := range items {
+		require.NotNil(t, item)
+		require.NotNil(t, item.StartDate)
+		require.NotNil(t, item.EndDate)
+		periods = append(periods, [2]int64{time.Time(*item.StartDate).UnixMilli(), time.Time(*item.EndDate).UnixMilli()})
 	}
-
-	for _, d := range data {
-		t1, err := time.Parse(d.layout, d.t1)
-		require.NoError(t, err)
-
-		t2, err := time.Parse(d.layout, d.t2)
-		require.NoError(t, err)
-
-		hyst, err := time.ParseDuration(d.hyst)
-		require.NoError(t, err)
-
-		assert.Equal(t, IsTimeEqualWithHysteresis(t1, t2, hyst), d.expected)
-	}
+	require.Contains(t, periods, [2]int64{start.UnixMilli(), end.UnixMilli()})
 }

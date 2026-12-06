@@ -12,7 +12,6 @@ import (
 	"github.com/CSR-LC/csr-be/internal/repositories"
 	"github.com/CSR-LC/csr-be/pkg/domain"
 	"github.com/go-openapi/runtime/middleware"
-	"github.com/go-openapi/strfmt"
 	"go.uber.org/zap"
 )
 
@@ -75,7 +74,7 @@ func mapUnavailabilityPeriod(equipmentStatus *ent.EquipmentStatus) *models.Equip
 	}
 
 	var res models.EquipmentUnavailabilityPeriods
-	res.StartDate = (*strfmt.DateTime)(&equipmentStatus.StartDate)
-	res.EndDate = (*strfmt.DateTime)(&equipmentStatus.EndDate)
+	res.StartDate = utcDateTime(equipmentStatus.StartDate)
+	res.EndDate = utcDateTime(equipmentStatus.EndDate)
 	return &res
 }

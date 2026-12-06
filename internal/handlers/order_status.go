@@ -237,7 +237,7 @@ func (h *OrderStatus) AddNewStatusToOrder(
 				currentOrderStatus.Edges.OrderStatusName.Status == domain.OrderStatusOverdue {
 				if len(orderEquipmentStatuses) != 0 {
 					addOneDayToCurrentEndDate := strfmt.DateTime(
-						time.Time(orderEquipmentStatuses[0].EndDate).AddDate(0, 0, 1),
+						orderEquipmentStatuses[0].EndDate.Add(24 * time.Hour),
 					)
 					model.EndDate = &addOneDayToCurrentEndDate
 				}
@@ -249,7 +249,7 @@ func (h *OrderStatus) AddNewStatusToOrder(
 					userRole == roles.Manager {
 				if len(orderEquipmentStatuses) != 0 {
 					addOneDayToCurrentEndDate := strfmt.DateTime(
-						time.Time(orderEquipmentStatuses[0].EndDate).AddDate(0, 0, 1),
+						orderEquipmentStatuses[0].EndDate.Add(24 * time.Hour),
 					)
 					model.EndDate = &addOneDayToCurrentEndDate
 				}

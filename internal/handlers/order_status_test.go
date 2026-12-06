@@ -563,7 +563,7 @@ func (s *OrderStatusTestSuite) TestOrderStatus_AddNewStatusToOrder_OperatorInPro
 	s.orderStatusRepository.On("UpdateStatus", ctx, userID, *data).Return(nil)
 
 	addOneDayToCurrentEndDate := strfmt.DateTime(
-		existingOrder.Edges.EquipmentStatus[0].EndDate.AddDate(0, 0, 1),
+		existingOrder.Edges.EquipmentStatus[0].EndDate.Add(24 * time.Hour),
 	)
 	s.equipmentStatusRepository.On("Update", ctx, &models.EquipmentStatus{
 		StatusName: &domain.EquipmentStatusAvailable,
@@ -620,7 +620,7 @@ func (s *OrderStatusTestSuite) TestOrderStatus_AddNewStatusToOrder_OperatorOverd
 	s.orderStatusRepository.On("UpdateStatus", ctx, userID, *data).Return(nil)
 
 	addOneDayToCurrentEndDate := strfmt.DateTime(
-		existingOrder.Edges.EquipmentStatus[0].EndDate.AddDate(0, 0, 1),
+		existingOrder.Edges.EquipmentStatus[0].EndDate.Add(24 * time.Hour),
 	)
 	s.equipmentStatusRepository.On("Update", ctx, &models.EquipmentStatus{
 		StatusName: &domain.EquipmentStatusAvailable,
@@ -769,7 +769,7 @@ func (s *OrderStatusTestSuite) TestOrderStatus_AddNewStatusToOrder_ManagerInProg
 	s.orderStatusRepository.On("UpdateStatus", ctx, userID, *data).Return(nil)
 
 	addOneDayToCurrentEndDate := strfmt.DateTime(
-		existingOrder.Edges.EquipmentStatus[0].EndDate.AddDate(0, 0, 1),
+		existingOrder.Edges.EquipmentStatus[0].EndDate.Add(24 * time.Hour),
 	)
 	s.equipmentStatusRepository.On("Update", ctx, &models.EquipmentStatus{
 		StatusName: &domain.EquipmentStatusAvailable,
@@ -812,7 +812,9 @@ func (s *OrderStatusTestSuite) TestOrderStatus_AddNewStatusToOrder_ManagerBlocke
 	existingOrder := orderWithEdges(t, 1)
 	equipmentID := int64(existingOrder.Edges.Equipments[0].ID)
 
-	existingOrder.Edges.EquipmentStatus[0].EndDate = time.Time(now)
+	loc, err := time.LoadLocation("Europe/Madrid")
+	require.NoError(t, err)
+	existingOrder.Edges.EquipmentStatus[0].EndDate = time.Date(2026, time.March, 28, 12, 0, 0, 0, loc)
 	existingOrder.Edges.OrderStatus[0].ID = 8
 	existingOrder.Edges.OrderStatus[0].Edges.OrderStatusName = &ent.OrderStatusName{
 		Status: domain.OrderStatusBlocked,
@@ -826,7 +828,7 @@ func (s *OrderStatusTestSuite) TestOrderStatus_AddNewStatusToOrder_ManagerBlocke
 	s.orderStatusRepository.On("UpdateStatus", ctx, userID, *data).Return(nil)
 
 	addOneDayToCurrentEndDate := strfmt.DateTime(
-		existingOrder.Edges.EquipmentStatus[0].EndDate.AddDate(0, 0, 1),
+		time.Date(2026, time.March, 29, 13, 0, 0, 0, loc),
 	)
 	s.equipmentStatusRepository.On("Update", ctx, &models.EquipmentStatus{
 		StatusName: &domain.EquipmentStatusAvailable,
@@ -883,7 +885,7 @@ func (s *OrderStatusTestSuite) TestOrderStatus_AddNewStatusToOrder_ManagerOverdu
 	s.orderStatusRepository.On("UpdateStatus", ctx, userID, *data).Return(nil)
 
 	addOneDayToCurrentEndDate := strfmt.DateTime(
-		existingOrder.Edges.EquipmentStatus[0].EndDate.AddDate(0, 0, 1),
+		existingOrder.Edges.EquipmentStatus[0].EndDate.Add(24 * time.Hour),
 	)
 	s.equipmentStatusRepository.On("Update", ctx, &models.EquipmentStatus{
 		StatusName: &domain.EquipmentStatusAvailable,
@@ -940,7 +942,7 @@ func (s *OrderStatusTestSuite) TestOrderStatus_AddNewStatusToOrder_ManagerPrepar
 	s.orderStatusRepository.On("UpdateStatus", ctx, userID, *data).Return(nil)
 
 	addOneDayToCurrentEndDate := strfmt.DateTime(
-		existingOrder.Edges.EquipmentStatus[0].EndDate.AddDate(0, 0, 1),
+		existingOrder.Edges.EquipmentStatus[0].EndDate.Add(24 * time.Hour),
 	)
 	s.equipmentStatusRepository.On("Update", ctx, &models.EquipmentStatus{
 		StatusName: &domain.EquipmentStatusAvailable,
@@ -997,7 +999,7 @@ func (s *OrderStatusTestSuite) TestOrderStatus_AddNewStatusToOrder_ManagerApprov
 	s.orderStatusRepository.On("UpdateStatus", ctx, userID, *data).Return(nil)
 
 	addOneDayToCurrentEndDate := strfmt.DateTime(
-		existingOrder.Edges.EquipmentStatus[0].EndDate.AddDate(0, 0, 1),
+		existingOrder.Edges.EquipmentStatus[0].EndDate.Add(24 * time.Hour),
 	)
 	s.equipmentStatusRepository.On("Update", ctx, &models.EquipmentStatus{
 		StatusName: &domain.EquipmentStatusAvailable,
