@@ -53,8 +53,6 @@ func mapUserOrder(o *ent.Order, log *zap.Logger) (*models.UserOrder, error) {
 	}
 	id := int64(o.ID)
 	quantity := int64(o.Quantity)
-	rentEnd := strfmt.DateTime(o.RentEnd)
-	rentStart := strfmt.DateTime(o.RentStart)
 
 	var currentStatus string
 	if o.Edges.CurrentStatus != nil {
@@ -170,8 +168,8 @@ func mapUserOrder(o *ent.Order, log *zap.Logger) (*models.UserOrder, error) {
 		CurrentStatus: &currentStatus,
 		ID:            &id,
 		Quantity:      &quantity,
-		RentEnd:       &rentEnd,
-		RentStart:     &rentStart,
+		RentEnd:       utcDateTime(o.RentEnd),
+		RentStart:     utcDateTime(o.RentStart),
 		User: &models.UserEmbeddable{
 			ID:   &ownerId,
 			Name: &ownerName,
@@ -387,8 +385,8 @@ func (o Order) CreateOrderFunc(
 				WithPayload(buildInternalErrorPayload(messages.ErrMapOrder, err.Error()))
 		}
 
-		equipmentBookedStartDate := strfmt.DateTime(rentStart.AddDate(0, 0, -1))
-		equipmentBookedEndDate := strfmt.DateTime(rentEnd.AddDate(0, 0, 1))
+		equipmentBookedStartDate := strfmt.DateTime(rentStart.Add(-24 * time.Hour))
+		equipmentBookedEndDate := strfmt.DateTime(rentEnd.Add(24 * time.Hour))
 		eqID := int64(id)
 		if _, err = eqStatusRepo.Create(ctx, &models.NewEquipmentStatus{
 			EquipmentID: &eqID,

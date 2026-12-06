@@ -686,7 +686,7 @@ func TestIntegration_UpdateOrder(t *testing.T) {
 	quantity := int64(1)
 	orderID := order.Payload.ID
 	t.Run("Update Order", func(t *testing.T) {
-		baseTime := time.Now().UTC()
+		baseTime := time.Now().In(time.FixedZone("UTC+05:30", 5*3600+30*60))
 		rentStart := strfmt.DateTime(baseTime)
 		rentEnd := strfmt.DateTime(baseTime.Add(time.Hour * 24))
 

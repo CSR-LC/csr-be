@@ -98,8 +98,8 @@ func (c EquipmentStatus) GetEquipmentStatusCheckDatesFunc(
 			&models.EquipmentStatusRepairConfirmationResponse{
 				Data: &models.EquipmentStatusRepairConfirmation{
 					EquipmentStatusID: data.ID,
-					EndDate:           (*strfmt.DateTime)(&eqStatusResult.EndDate),
-					StartDate:         (*strfmt.DateTime)(&eqStatusResult.StartDate),
+					EndDate:           utcDateTime(eqStatusResult.EndDate),
+					StartDate:         utcDateTime(eqStatusResult.StartDate),
 					StatusName:        &eqStatusResult.Edges.EquipmentStatusName.Name,
 					OrderID:           &orderID,
 					UserEmail:         &userResult.Email,
@@ -183,8 +183,8 @@ func (c EquipmentStatus) PutEquipmentStatusInRepairFunc(
 			&models.EquipmentStatusRepairResponse{
 				Data: &models.EquipmentStatus{
 					ID:          &equipmentStatusID,
-					EndDate:     (*strfmt.DateTime)(&updatedEqStatus.EndDate),
-					StartDate:   (*strfmt.DateTime)(&updatedEqStatus.StartDate),
+					EndDate:     utcDateTime(updatedEqStatus.EndDate),
+					StartDate:   utcDateTime(updatedEqStatus.StartDate),
 					StatusName:  &eqStatusResult.Edges.EquipmentStatusName.Name,
 					EquipmentID: &equipmentID,
 					CreatedAt:   strfmt.DateTime(eqStatusResult.CreatedAt),
@@ -237,8 +237,8 @@ func (c EquipmentStatus) DeleteEquipmentStatusFromRepairFunc(
 			&models.EquipmentStatusRepairResponse{
 				Data: &models.EquipmentStatus{
 					ID:          &equipmentStatusID,
-					EndDate:     (*strfmt.DateTime)(&updatedEqStatus.EndDate),
-					StartDate:   (*strfmt.DateTime)(&updatedEqStatus.StartDate),
+					EndDate:     utcDateTime(updatedEqStatus.EndDate),
+					StartDate:   utcDateTime(updatedEqStatus.StartDate),
 					StatusName:  &eqStatusResult.Edges.EquipmentStatusName.Name,
 					EquipmentID: &equipmentID,
 					CreatedAt:   strfmt.DateTime(eqStatusResult.CreatedAt),
@@ -288,8 +288,8 @@ func (c EquipmentStatus) PatchEquipmentStatusEditDatesFunc(
 			&models.EquipmentStatusRepairResponse{
 				Data: &models.EquipmentStatus{
 					ID:          &equipmentStatusID,
-					EndDate:     (*strfmt.DateTime)(&updatedEqStatus.EndDate),
-					StartDate:   (*strfmt.DateTime)(&updatedEqStatus.StartDate),
+					EndDate:     utcDateTime(updatedEqStatus.EndDate),
+					StartDate:   utcDateTime(updatedEqStatus.StartDate),
 					StatusName:  &existEqStatus.Edges.EquipmentStatusName.Name,
 					EquipmentID: &equipmentID,
 					CreatedAt:   strfmt.DateTime(existEqStatus.CreatedAt),

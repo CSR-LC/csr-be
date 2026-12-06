@@ -68,9 +68,10 @@ func (s *EquipmentPeriodsTestSuite) Test_Get_EquipmentUnavailableDatesFunc_OK() 
 
 	startDate := time.Date(2023, time.February, 14, 12, 34, 56, 0, time.UTC)
 	endDate := startDate.AddDate(0, 0, 10)
+	hostZone := time.FixedZone("UTC+01", 3600)
 	eqStatus := ent.EquipmentStatus{
-		StartDate: startDate,
-		EndDate:   endDate,
+		StartDate: startDate.In(hostZone),
+		EndDate:   endDate.In(hostZone),
 	}
 
 	var eqStatusResponse []*ent.EquipmentStatus
