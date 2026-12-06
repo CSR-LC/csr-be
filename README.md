@@ -4,7 +4,7 @@ This CSR backend API.
 
 ## How to run this code
 Checked from unix-compatible OS.
-Go 1.24 is the current version.
+Go 1.27.4 is the current version.
 
 1. Install all necessary tools
    ```bash
@@ -18,9 +18,9 @@ Go 1.24 is the current version.
     ```shell
     make db
     ```
-4. Run the service: 
+4. Run the service in UTC. PostgreSQL stores rental dates and equipment blocking periods without a time zone.
     ```shell
-    make run
+    TZ=UTC make run
     ```
    The server is here - http://127.0.0.1:8080/api
    Swagger docs are here - http://127.0.0.1:8080/api/docs

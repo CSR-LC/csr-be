@@ -10,7 +10,7 @@ import (
 	utils "github.com/CSR-LC/csr-be/internal/integration-tests/common"
 	"github.com/CSR-LC/csr-be/internal/messages"
 
-	"github.com/brianvoe/gofakeit/v6"
+	"github.com/brianvoe/gofakeit/v7"
 	"github.com/go-openapi/strfmt"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
