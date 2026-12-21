@@ -150,7 +150,7 @@ func (r *equipmentRepository) EquipmentByID(ctx context.Context, id int) (*ent.E
 		WithCategory().WithSubcategory().WithCurrentStatus().WithPetKinds().WithPetSize().WithPhoto().
 		WithEquipmentStatus(func(esq *ent.EquipmentStatusQuery) {
 			esq.
-				Where(equipmentstatus.EndDateGTE(time.Now())).
+				Where(equipmentstatus.EndDateGTE(time.Now().UTC())).
 				Where(equipmentstatus.HasEquipmentStatusNameWith(
 					equipmentstatusname.NameEQ(domain.EquipmentStatusNotAvailable),
 				))
@@ -216,7 +216,7 @@ func (r *equipmentRepository) AllEquipments(
 		WithPhoto().
 		WithEquipmentStatus(func(esq *ent.EquipmentStatusQuery) {
 			conditions := []predicate.EquipmentStatus{
-				equipmentstatus.EndDateGTE(time.Now()),
+				equipmentstatus.EndDateGTE(time.Now().UTC()),
 				equipmentstatus.HasEquipmentStatusNameWith(
 					equipmentstatusname.NameEQ(domain.EquipmentStatusNotAvailable),
 				),
@@ -550,6 +550,8 @@ func (r *equipmentRepository) BlockEquipment(
 		return err
 	}
 
+	startDate = startDate.UTC()
+	endDate = endDate.UTC()
 	timeNow := time.Now()
 	// Get EquipmentStatusName for "not available" from DB.
 	eqStatusNotAvailable, err := tx.EquipmentStatusName.
@@ -580,7 +582,7 @@ func (r *equipmentRepository) BlockEquipment(
 	// Check if current EquipmentStatus has specific EquipmentStatusName - "not available".
 	// If the record exists - update it, otherwise create a new EquipmentStatus.
 	if eqToBlockStatus != nil {
-		eqToBlockStatus.
+		_, err = eqToBlockStatus.
 			Update().
 			SetStartDate(startDate).
 			SetEndDate(endDate).

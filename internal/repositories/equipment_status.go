@@ -133,7 +133,7 @@ func (r *equipmentStatusRepository) GetUnavailableEquipmentStatusByEquipmentID(
 				equipmentstatus.HasEquipmentStatusNameWith(equipmentstatusname.NameEQ(domain.EquipmentStatusInUse)),
 				equipmentstatus.HasEquipmentStatusNameWith(equipmentstatusname.NameEQ(domain.EquipmentStatusNotAvailable)),
 			)).
-		Where(equipmentstatus.EndDateGTE(time.Now())).
+		Where(equipmentstatus.EndDateGTE(time.Now().UTC())).
 		All(ctx)
 }
 
@@ -148,8 +148,8 @@ func (r *equipmentStatusRepository) HasStatusByPeriod(ctx context.Context, statu
 		Where(equipment.IDEQ(eqID)).
 		QueryEquipmentStatus().
 		Where(equipmentstatus.And(
-			equipmentstatus.StartDateLTE(endDate.Add(maintenanceTime))),
-			equipmentstatus.EndDateGTE(startDate)).
+			equipmentstatus.StartDateLTE(endDate.UTC().Add(maintenanceTime))),
+			equipmentstatus.EndDateGTE(startDate.UTC())).
 		WithEquipmentStatusName().
 		All(ctx)
 	if err != nil {
@@ -179,10 +179,10 @@ func (r *equipmentStatusRepository) Update(ctx context.Context, data *models.Equ
 		equipmentStatus.SetEquipmentStatusName(eqStatusName)
 	}
 	if data.StartDate != nil {
-		equipmentStatus.SetStartDate(time.Time(*data.StartDate))
+		equipmentStatus.SetStartDate(time.Time(*data.StartDate).UTC())
 	}
 	if data.EndDate != nil {
-		equipmentStatus.SetEndDate(time.Time(*data.EndDate))
+		equipmentStatus.SetEndDate(time.Time(*data.EndDate).UTC())
 	}
 	equipmentStatus.SetUpdatedAt(time.Now())
 	return equipmentStatus.Save(ctx)

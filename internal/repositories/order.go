@@ -44,9 +44,11 @@ func NewOrderRepository() domain.OrderRepository {
 	return &orderRepository{}
 }
 
+// Order and equipment timestamps drop offsets, so writes and query bounds must use UTC.
+// Verify stored dates against original bookings before migrating to timestamptz (#141).
 func getDates(start *strfmt.DateTime, end *strfmt.DateTime, maxSeconds int) (*time.Time, *time.Time, error) {
-	rentStart := time.Time(*start)
-	rentEnd := time.Time(*end)
+	rentStart := time.Time(*start).UTC()
+	rentEnd := time.Time(*end).UTC()
 
 	if int(rentEnd.Sub(rentStart).Seconds()) > maxSeconds {
 		// This kind of validation cannot be performed on handler's layer
@@ -60,8 +62,8 @@ func getDatesV2(start, end *int64, maxSeconds int) (*time.Time, *time.Time, erro
 	if start == nil || end == nil {
 		return nil, nil, OrderValidationError{Err: errors.New("start or end is nil")}
 	}
-	rentStart := time.Unix(0, *start)
-	rentEnd := time.Unix(0, *end)
+	rentStart := time.Unix(0, *start).UTC()
+	rentEnd := time.Unix(0, *end).UTC()
 	if int(rentEnd.Sub(rentStart).Seconds()) > maxSeconds {
 		return nil, nil, OrderValidationError{Err: errors.New("too big reservation period")}
 	}

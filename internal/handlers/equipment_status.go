@@ -123,11 +123,11 @@ func (c EquipmentStatus) PutEquipmentStatusInRepairFunc(
 		}
 
 		reduceOneDayFromCurrentStartDate := strfmt.DateTime(
-			time.Time(*s.Name.StartDate).AddDate(0, 0, -1),
+			time.Time(*s.Name.StartDate).Add(-24 * time.Hour),
 		)
 
 		addOneDayToCurrentEndDate := strfmt.DateTime(
-			time.Time(*s.Name.EndDate).AddDate(0, 0, 1),
+			time.Time(*s.Name.EndDate).Add(24 * time.Hour),
 		)
 
 		data := models.EquipmentStatus{
@@ -208,7 +208,7 @@ func (c EquipmentStatus) DeleteEquipmentStatusFromRepairFunc(
 
 		timeNow := timeNowEquipmentStatus()
 		addOneDayToCurrentDate := strfmt.DateTime(
-			time.Time(timeNow).AddDate(0, 0, 1),
+			timeNow.Add(24 * time.Hour),
 		)
 		data := models.EquipmentStatus{
 			EndDate:    (*strfmt.DateTime)(&addOneDayToCurrentDate),
@@ -262,11 +262,11 @@ func (c EquipmentStatus) PatchEquipmentStatusEditDatesFunc(
 		}
 
 		if !time.Time(s.Name.StartDate).IsZero() {
-			existEqStatus.StartDate = time.Time(s.Name.StartDate).AddDate(0, 0, -1)
+			existEqStatus.StartDate = time.Time(s.Name.StartDate).Add(-24 * time.Hour)
 		}
 
 		if !time.Time(s.Name.EndDate).IsZero() {
-			existEqStatus.EndDate = time.Time(s.Name.EndDate).AddDate(0, 0, 1)
+			existEqStatus.EndDate = time.Time(s.Name.EndDate).Add(24 * time.Hour)
 		}
 
 		data := models.EquipmentStatus{
