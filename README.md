@@ -4,7 +4,7 @@ This CSR backend API.
 
 ## How to run this code
 Checked from unix-compatible OS.
-Go 1.27.4 is the current version.
+Go 1.27.5 is the current version.
 
 1. Install all necessary tools
    ```bash

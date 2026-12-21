@@ -5,10 +5,10 @@ endif
 packagesToTest=$$(go list ./... | grep -v generated)
 
 setup:
-	go install github.com/go-swagger/go-swagger/cmd/swagger@v0.36.8
+	go install github.com/go-swagger/go-swagger/cmd/swagger@v0.37.0
 	go install entgo.io/ent/cmd/ent
 	go install github.com/vektra/mockery/v3@v3.9.2
-	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 
 setup_alpine:
 	apk add --update --no-cache git build-base && rm -rf /var/cache/apk/*
