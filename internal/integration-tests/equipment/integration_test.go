@@ -975,15 +975,13 @@ func createOrder(ctx context.Context, be *client.Be, auth runtime.ClientAuthInfo
 	rentStart := start.UnixNano()
 	rentEnd := end.UnixNano()
 
-	orderCreated, err := be.Orders.CreateOrder(&orders.CreateOrderParams{
-		Context: ctx,
-		Data: &models.OrderCreateRequest{
-			Description: "order",
-			EquipmentID: id,
-			RentEnd:     &rentEnd,
-			RentStart:   &rentStart,
-		},
-	}, auth)
+	params := orders.NewCreateOrderParamsWithContext(ctx).WithData(&models.OrderCreateRequest{
+		Description: "order",
+		EquipmentID: id,
+		RentEnd:     &rentEnd,
+		RentStart:   &rentStart,
+	})
+	orderCreated, err := be.Orders.CreateOrder(params, auth)
 
 	if err != nil {
 		return nil, err

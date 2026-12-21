@@ -11,7 +11,6 @@ import (
 	utils "github.com/CSR-LC/csr-be/internal/integration-tests/common"
 	"github.com/CSR-LC/csr-be/internal/messages"
 
-	_ "github.com/jackc/pgx/v4/stdlib"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -6,7 +6,6 @@ import (
 	internalDB "github.com/CSR-LC/csr-be/internal/db"
 	"github.com/CSR-LC/csr-be/internal/logger"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
-	_ "github.com/jackc/pgx/v4/stdlib"
 	"go.uber.org/zap"
 	"os/signal"
 	"syscall"
