@@ -767,10 +767,3 @@ func (r *equipmentRepository) UnblockAllExpiredEquipment(ctx context.Context, cl
 
 	return numDeleted, err
 }
-
-// Set EquipmentStatus EndDate back in time to give access for the unblocked equipment again
-func truncateHours(date *time.Time) time.Time {
-	extraHour := 1
-	hours := date.Hour() + extraHour
-	return date.Add(time.Duration(-hours) * time.Hour)
-}

@@ -758,30 +758,6 @@ func (s *EquipmentSuite) TestEquipmentRepository_TaskUnblockExpiredEquipment() {
 	require.Equal(t, numUnblockedEqExp, len(eqAvail))
 }
 
-func Test_truncateHours(t *testing.T) {
-	date := time.Now()
-	type args struct {
-		date *time.Time
-	}
-	tests := []struct {
-		name string
-		args args
-		want time.Time
-	}{
-		{
-			name: "When correct date",
-			args: args{date: &date},
-			want: date.Add(time.Duration(-(date.Hour() + 1)) * time.Hour),
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := truncateHours(tt.args.date)
-			require.Equal(t, tt.want, got)
-		})
-	}
-}
-
 func mapContainsEquipment(eq *ent.Equipment, m map[int]*ent.Equipment) bool {
 	for _, v := range m {
 		if eq.Name == v.Name && eq.Title == v.Title {
