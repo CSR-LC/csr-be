@@ -113,7 +113,7 @@ func (s *equipmentStatusTestSuite) SetupTest() {
 	s.repository = NewEquipmentStatusRepository()
 }
 
-func (s *equipmentStatusTestSuite) TearDownSuite() {
+func (s *equipmentStatusTestSuite) TearDownTest() {
 	s.client.Close()
 }
 
