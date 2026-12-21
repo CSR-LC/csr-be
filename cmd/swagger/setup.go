@@ -185,9 +185,7 @@ func AccessManager(api *operations.BeAPI, bindings []config.RoleEndpointBinding,
 
 func runUnblockPeriodically(ctx context.Context, client *ent.Client, checkPeriodDuration time.Duration, lg *zap.Logger) {
 	pt := timer.NewPeriodicTimer()
-	i := 0
 	f := func() {
-
 		eqRepo := repositories.NewEquipmentRepository()
 		numDeleted, err := eqRepo.UnblockAllExpiredEquipment(ctx, client)
 		if err != nil {
@@ -197,7 +195,6 @@ func runUnblockPeriodically(ctx context.Context, client *ent.Client, checkPeriod
 				lg.Info(fmt.Sprintf("Clear expired euqipment block: %d quipment_status records deleted", numDeleted))
 			}
 		}
-		i++
 	}
 	pt.Start(checkPeriodDuration, f)
 	f()
