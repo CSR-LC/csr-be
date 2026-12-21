@@ -1,113 +1,48 @@
 package email
 
-//
-//import (
-//	"testing"
-//
-//	"github.com/stretchr/testify/mock"
-//	"github.com/stretchr/testify/require"
-//
-//	"github.com/CSR-LC/csr-be/internal/config"
-//	"github.com/CSR-LC/csr-be/internal/generated/mocks"
-//	"github.com/CSR-LC/csr-be/pkg/domain"
-//)
-//
-//func TestSenderImpl_SendResetLink(t *testing.T) {
-//	name := "1"
-//	email := "2"
-//
-//	conf := config.Email{
-//		SenderFromName:    "sender_from_name",
-//		SenderFromAddress: "sender_from_name@gmail.com",
-//		IsSendRequired:    true,
-//	}
-//
-//	cl := mocks.NewSMTPClient(t)
-//	cl.On("Send", mock.MatchedBy(func(d *domain.SendData) bool {
-//		require.Equal(t, conf.SenderFromName, d.FromName)
-//		require.Equal(t, conf.SenderFromAddress, d.FromAddr)
-//		require.Equal(t, email, d.ToAddr)
-//		require.Equal(t, "Password Reset", d.Subject)
-//		return true
-//	})).Return(nil)
-//
-//	s := NewSenderSmtp(conf, cl)
-//	require.NoError(t, s.SendResetLink(email, name, "123"))
-//
-//	cl.AssertExpectations(t)
-//}
-//
-//func TestSenderImpl_SendNewPassword(t *testing.T) {
-//	name := "1"
-//	email := "2"
-//
-//	conf := config.Email{
-//		SenderFromName:    "sender_from_name",
-//		SenderFromAddress: "sender_from_name@gmail.com",
-//		IsSendRequired:    true,
-//	}
-//
-//	cl := mocks.NewSMTPClient(t)
-//	cl.On("Send", mock.MatchedBy(func(d *domain.SendData) bool {
-//		require.Equal(t, conf.SenderFromName, d.FromName)
-//		require.Equal(t, conf.SenderFromAddress, d.FromAddr)
-//		require.Equal(t, email, d.ToAddr)
-//		require.Equal(t, "New Password", d.Subject)
-//		return true
-//	})).Return(nil)
-//
-//	s := NewSenderSmtp(conf, cl)
-//	require.NoError(t, s.SendNewPassword(email, name, "123"))
-//
-//	cl.AssertExpectations(t)
-//}
-//
-//func TestSenderImpl_SendRegistrationConfirmLink(t *testing.T) {
-//	name := "1"
-//	email := "2"
-//
-//	conf := config.Email{
-//		SenderFromName:    "sender_from_name",
-//		SenderFromAddress: "sender_from_name@gmail.com",
-//		IsSendRequired:    true,
-//	}
-//
-//	cl := mocks.NewSMTPClient(t)
-//	cl.On("Send", mock.MatchedBy(func(d *domain.SendData) bool {
-//		require.Equal(t, conf.SenderFromName, d.FromName)
-//		require.Equal(t, conf.SenderFromAddress, d.FromAddr)
-//		require.Equal(t, email, d.ToAddr)
-//		require.Equal(t, "Registration confirmation", d.Subject)
-//		return true
-//	})).Return(nil)
-//
-//	s := NewSenderSmtp(conf, cl)
-//	require.NoError(t, s.SendRegistrationConfirmLink(email, name, "123"))
-//
-//	cl.AssertExpectations(t)
-//}
-//
-//func TestSenderImpl_SendEmailConfirmationLink(t *testing.T) {
-//	name := "1"
-//	email := "2"
-//
-//	conf := config.Email{
-//		SenderFromName:    "sender_from_name",
-//		SenderFromAddress: "sender_from_name@gmail.com",
-//		IsSendRequired:    true,
-//	}
-//
-//	cl := mocks.NewSMTPClient(t)
-//	cl.On("Send", mock.MatchedBy(func(d *domain.SendData) bool {
-//		require.Equal(t, conf.SenderFromName, d.FromName)
-//		require.Equal(t, conf.SenderFromAddress, d.FromAddr)
-//		require.Equal(t, email, d.ToAddr)
-//		require.Equal(t, "Email confirmation", d.Subject)
-//		return true
-//	})).Return(nil)
-//
-//	s := NewSenderSmtp(conf, cl)
-//	require.NoError(t, s.SendEmailConfirmationLink(email, name, "123"))
-//
-//	cl.AssertExpectations(t)
-//}
+import (
+	"testing"
+
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CSR-LC/csr-be/internal/config"
+	"github.com/CSR-LC/csr-be/internal/generated/mocks"
+	"github.com/CSR-LC/csr-be/pkg/domain"
+)
+
+func checkEmail(t *testing.T, subject string, send func(domain.Sender, string, string, string) error) {
+	t.Helper()
+	conf := config.Email{
+		SenderFromName:    "CSR",
+		SenderFromAddress: "sender@example.com",
+		SenderWebsiteUrl:  "https://example.com",
+		IsSendRequired:    true,
+	}
+	const recipient = "user@example.com"
+	client := mocks.NewMockSMTPClient(t)
+	client.EXPECT().Send(mock.Anything).Run(func(data *domain.SendData) {
+		require.Equal(t, conf.SenderFromName, data.FromName)
+		require.Equal(t, conf.SenderFromAddress, data.FromAddr)
+		require.Equal(t, recipient, data.ToAddr)
+		require.Equal(t, subject, data.Subject)
+		require.Contains(t, data.Text, "test-value")
+	}).Return(nil).Once()
+	require.NoError(t, send(NewSenderSmtp(conf, client), recipient, "Alex", "test-value"))
+}
+
+func TestSenderImpl_SendResetLink(t *testing.T) {
+	checkEmail(t, "Password Reset", domain.Sender.SendResetLink)
+}
+
+func TestSenderImpl_SendNewPassword(t *testing.T) {
+	checkEmail(t, "New Password", domain.Sender.SendNewPassword)
+}
+
+func TestSenderImpl_SendRegistrationConfirmLink(t *testing.T) {
+	checkEmail(t, "Registration confirmation", domain.Sender.SendRegistrationConfirmLink)
+}
+
+func TestSenderImpl_SendEmailConfirmationLink(t *testing.T) {
+	checkEmail(t, "Email confirmation", domain.Sender.SendEmailConfirmationLink)
+}
