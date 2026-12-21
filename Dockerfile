@@ -1,4 +1,4 @@
-FROM golang:1.25.7
+FROM golang:1.27.4
 COPY . /app
 WORKDIR /app
 RUN make setup \

@@ -99,7 +99,7 @@ func TestIntegration_PhotosUpload(t *testing.T) {
 		f.Close()
 	})
 
-	t.Run("Create New Photo failed: empty file - swagger 'multipart: NextPart: EOF'", func(t *testing.T) {
+	t.Run("Create New Photo failed: empty file", func(t *testing.T) {
 		emptyFile, err := os.Create("empty.jpeg")
 		require.NoError(t, err)
 
@@ -108,11 +108,10 @@ func TestIntegration_PhotosUpload(t *testing.T) {
 		require.Error(t, err)
 
 		wantErr := photos.NewCreateNewPhotoBadRequest()
-		msgExp := "multipart: NextPart: EOF"
 		codeExp := int32(http.StatusBadRequest)
 		wantErr.Payload = &models.SwaggerError{
 			Code:    &codeExp,
-			Message: &msgExp,
+			Message: &messages.ErrFileEmpty,
 		}
 		assert.Equal(t, wantErr, err)
 

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/golang-jwt/jwt/v4"
+	"github.com/golang-jwt/jwt/v5"
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 
@@ -35,7 +35,7 @@ func (s *tokenManager) RefreshToken(ctx context.Context, token string) (string, 
 			return nil, fmt.Errorf("error decoding token")
 		}
 		return []byte(s.jwtSecret), nil
-	})
+	}, jwt.WithIssuedAt())
 
 	if errors.Is(err, jwt.ErrTokenExpired) {
 		err = s.tokenRepository.DeleteTokensByRefreshToken(ctx, token)
