@@ -31,6 +31,34 @@ type OrderSuite struct {
 	equipments            []*ent.Equipment
 }
 
+func TestOrderPeriodUTC(t *testing.T) {
+	madrid, err := time.LoadLocation("Europe/Madrid")
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name  string
+		start time.Time
+	}{
+		{"spring gap", time.Date(2026, time.March, 29, 0, 30, 0, 0, time.UTC)},
+		{"repeated hour", time.Date(2026, time.October, 25, 0, 30, 0, 0, time.UTC)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			end := tc.start.Add(time.Hour)
+			from, to := strfmt.DateTime(tc.start.In(madrid)), strfmt.DateTime(end.In(madrid))
+			startDate, endDate, err := getDates(&from, &to, 3600)
+			require.NoError(t, err)
+			require.Equal(t, tc.start, *startDate)
+			require.Equal(t, end, *endDate)
+
+			startNS, endNS := tc.start.UnixNano(), end.UnixNano()
+			startDate, endDate, err = getDatesV2(&startNS, &endNS, 3600)
+			require.NoError(t, err)
+			require.Equal(t, tc.start, *startDate)
+			require.Equal(t, end, *endDate)
+		})
+	}
+}
+
 func TestOrdersSuite(t *testing.T) {
 	s := new(OrderSuite)
 	suite.Run(t, s)

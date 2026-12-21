@@ -14,7 +14,6 @@ import (
 	"github.com/CSR-LC/csr-be/internal/middlewares"
 	"github.com/CSR-LC/csr-be/internal/utils"
 	"github.com/CSR-LC/csr-be/pkg/domain"
-	"github.com/go-openapi/strfmt"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 )
@@ -586,8 +585,8 @@ func (s *EquipmentSuite) TestEquipmentRepository_BlockEquipment() {
 	require.NoError(t, err)
 	eqTitle := "equipment 2"
 
-	blockStartDate := time.Time(strfmt.DateTime(time.Now().AddDate(0, 0, 1)))
-	blockEndDate := time.Time(strfmt.DateTime(time.Now().AddDate(0, 0, 5)))
+	blockStartDate := time.Date(2026, time.October, 25, 2, 30, 0, 0, time.FixedZone("CEST", 2*3600))
+	blockEndDate := time.Date(2026, time.October, 25, 2, 30, 0, 0, time.FixedZone("CET", 3600))
 	eqToBlock, err := tx.Equipment.Query().WithCurrentStatus().Where(equipment.Title(eqTitle)).Only(ctx)
 	require.NoError(t, err)
 	require.Empty(t, eqToBlock.Edges.EquipmentStatus)
@@ -601,8 +600,8 @@ func (s *EquipmentSuite) TestEquipmentRepository_BlockEquipment() {
 		SetDescription("test order").
 		SetQuantity(1).
 		SetCurrentStatus(approvedStatus).
-		SetRentStart(blockStartDate).
-		SetRentEnd(blockEndDate).
+		SetRentStart(blockStartDate.UTC()).
+		SetRentEnd(blockEndDate.UTC()).
 		SetUsers(s.user).
 		Save(s.ctx)
 	require.NoError(t, err)
@@ -626,7 +625,9 @@ func (s *EquipmentSuite) TestEquipmentRepository_BlockEquipment() {
 	orBlocked, err := tx.Order.Query().WithOrderStatus().WithCurrentStatus().First(ctx)
 	require.NoError(t, err)
 
-	require.NotEmpty(t, eqBlocked.Edges.EquipmentStatus)
+	require.Len(t, eqBlocked.Edges.EquipmentStatus, 1)
+	require.Equal(t, blockStartDate.UTC(), eqBlocked.Edges.EquipmentStatus[0].StartDate)
+	require.Equal(t, blockEndDate.UTC(), eqBlocked.Edges.EquipmentStatus[0].EndDate)
 	require.NotEqual(t, orToBlock.Edges.CurrentStatus.Status, orBlocked.Edges.CurrentStatus.Status)
 	require.NoError(t, tx.Commit())
 }

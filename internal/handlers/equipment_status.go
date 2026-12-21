@@ -98,8 +98,8 @@ func (c EquipmentStatus) GetEquipmentStatusCheckDatesFunc(
 			&models.EquipmentStatusRepairConfirmationResponse{
 				Data: &models.EquipmentStatusRepairConfirmation{
 					EquipmentStatusID: data.ID,
-					EndDate:           (*strfmt.DateTime)(&eqStatusResult.EndDate),
-					StartDate:         (*strfmt.DateTime)(&eqStatusResult.StartDate),
+					EndDate:           utcDateTime(eqStatusResult.EndDate),
+					StartDate:         utcDateTime(eqStatusResult.StartDate),
 					StatusName:        &eqStatusResult.Edges.EquipmentStatusName.Name,
 					OrderID:           &orderID,
 					UserEmail:         &userResult.Email,
@@ -123,11 +123,11 @@ func (c EquipmentStatus) PutEquipmentStatusInRepairFunc(
 		}
 
 		reduceOneDayFromCurrentStartDate := strfmt.DateTime(
-			time.Time(*s.Name.StartDate).AddDate(0, 0, -1),
+			time.Time(*s.Name.StartDate).Add(-24 * time.Hour),
 		)
 
 		addOneDayToCurrentEndDate := strfmt.DateTime(
-			time.Time(*s.Name.EndDate).AddDate(0, 0, 1),
+			time.Time(*s.Name.EndDate).Add(24 * time.Hour),
 		)
 
 		data := models.EquipmentStatus{
@@ -183,8 +183,8 @@ func (c EquipmentStatus) PutEquipmentStatusInRepairFunc(
 			&models.EquipmentStatusRepairResponse{
 				Data: &models.EquipmentStatus{
 					ID:          &equipmentStatusID,
-					EndDate:     (*strfmt.DateTime)(&updatedEqStatus.EndDate),
-					StartDate:   (*strfmt.DateTime)(&updatedEqStatus.StartDate),
+					EndDate:     utcDateTime(updatedEqStatus.EndDate),
+					StartDate:   utcDateTime(updatedEqStatus.StartDate),
 					StatusName:  &eqStatusResult.Edges.EquipmentStatusName.Name,
 					EquipmentID: &equipmentID,
 					CreatedAt:   strfmt.DateTime(eqStatusResult.CreatedAt),
@@ -208,7 +208,7 @@ func (c EquipmentStatus) DeleteEquipmentStatusFromRepairFunc(
 
 		timeNow := timeNowEquipmentStatus()
 		addOneDayToCurrentDate := strfmt.DateTime(
-			time.Time(timeNow).AddDate(0, 0, 1),
+			timeNow.Add(24 * time.Hour),
 		)
 		data := models.EquipmentStatus{
 			EndDate:    (*strfmt.DateTime)(&addOneDayToCurrentDate),
@@ -237,8 +237,8 @@ func (c EquipmentStatus) DeleteEquipmentStatusFromRepairFunc(
 			&models.EquipmentStatusRepairResponse{
 				Data: &models.EquipmentStatus{
 					ID:          &equipmentStatusID,
-					EndDate:     (*strfmt.DateTime)(&updatedEqStatus.EndDate),
-					StartDate:   (*strfmt.DateTime)(&updatedEqStatus.StartDate),
+					EndDate:     utcDateTime(updatedEqStatus.EndDate),
+					StartDate:   utcDateTime(updatedEqStatus.StartDate),
 					StatusName:  &eqStatusResult.Edges.EquipmentStatusName.Name,
 					EquipmentID: &equipmentID,
 					CreatedAt:   strfmt.DateTime(eqStatusResult.CreatedAt),
@@ -262,11 +262,11 @@ func (c EquipmentStatus) PatchEquipmentStatusEditDatesFunc(
 		}
 
 		if !time.Time(s.Name.StartDate).IsZero() {
-			existEqStatus.StartDate = time.Time(s.Name.StartDate).AddDate(0, 0, -1)
+			existEqStatus.StartDate = time.Time(s.Name.StartDate).Add(-24 * time.Hour)
 		}
 
 		if !time.Time(s.Name.EndDate).IsZero() {
-			existEqStatus.EndDate = time.Time(s.Name.EndDate).AddDate(0, 0, 1)
+			existEqStatus.EndDate = time.Time(s.Name.EndDate).Add(24 * time.Hour)
 		}
 
 		data := models.EquipmentStatus{
@@ -288,8 +288,8 @@ func (c EquipmentStatus) PatchEquipmentStatusEditDatesFunc(
 			&models.EquipmentStatusRepairResponse{
 				Data: &models.EquipmentStatus{
 					ID:          &equipmentStatusID,
-					EndDate:     (*strfmt.DateTime)(&updatedEqStatus.EndDate),
-					StartDate:   (*strfmt.DateTime)(&updatedEqStatus.StartDate),
+					EndDate:     utcDateTime(updatedEqStatus.EndDate),
+					StartDate:   utcDateTime(updatedEqStatus.StartDate),
 					StatusName:  &existEqStatus.Edges.EquipmentStatusName.Name,
 					EquipmentID: &equipmentID,
 					CreatedAt:   strfmt.DateTime(existEqStatus.CreatedAt),

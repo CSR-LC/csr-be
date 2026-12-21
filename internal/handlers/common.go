@@ -2,9 +2,17 @@ package handlers
 
 import (
 	"net/http"
+	"time"
+
+	"github.com/go-openapi/strfmt"
 
 	"github.com/CSR-LC/csr-be/internal/generated/swagger/models"
 )
+
+func utcDateTime(t time.Time) *strfmt.DateTime {
+	value := strfmt.DateTime(t.UTC())
+	return &value
+}
 
 func buildErrorPayload(code int32, msg string, details string) *models.SwaggerError {
 	if msg == "" {

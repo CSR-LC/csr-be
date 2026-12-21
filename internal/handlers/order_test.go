@@ -763,7 +763,7 @@ func (s *orderTestSuite) TestOrder_CreateOrder_MapErr() {
 	id := 1
 	eqID := int64(id)
 	description := "description"
-	rentStartTime := time.Now()
+	rentStartTime := time.Now().Round(0)
 	rentEndTime := rentStartTime.Add(time.Hour * 24)
 	rentStart := rentStartTime.UnixNano()
 	rentEnd := rentEndTime.UnixNano()
@@ -778,10 +778,10 @@ func (s *orderTestSuite) TestOrder_CreateOrder_MapErr() {
 	orderToReturn := orderWithNoEdges()
 	equipment := orderWithEdges(t, 1).Edges.Equipments[0]
 
-	endDate := rentEndTime.AddDate(0, 0, 1)
+	endDate := rentEndTime.Add(24 * time.Hour)
 	equipmentBookedEndDate := strfmt.DateTime(endDate)
 
-	startDate := rentStartTime.AddDate(0, 0, -1)
+	startDate := rentStartTime.Add(-24 * time.Hour)
 	equipmentBookedStartDate := strfmt.DateTime(startDate)
 
 	s.eqStatusRepository.On(
@@ -872,7 +872,7 @@ func (s *orderTestSuite) TestOrder_CreateOrder_OK() {
 	description := "description"
 	equipment := orderWithEdges(t, 1).Edges.Equipments[0]
 	eqID := int64(equipment.ID)
-	rentStartTime := time.Now()
+	rentStartTime := time.Now().Round(0)
 	rentEndTime := rentStartTime.Add(time.Hour * 24)
 	rentStart := rentStartTime.UnixNano()
 	rentEnd := rentEndTime.UnixNano()
@@ -886,10 +886,10 @@ func (s *orderTestSuite) TestOrder_CreateOrder_OK() {
 
 	orderToReturn := orderWithAllEdges(t, 1)
 
-	endDate := rentEndTime.AddDate(0, 0, 1)
+	endDate := rentEndTime.Add(24 * time.Hour)
 	equipmentBookedEndDate := strfmt.DateTime(endDate)
 
-	startDate := rentStartTime.AddDate(0, 0, -1)
+	startDate := rentStartTime.Add(-24 * time.Hour)
 	equipmentBookedStartDate := strfmt.DateTime(startDate)
 
 	s.eqStatusRepository.On(
@@ -1159,8 +1159,8 @@ func containsOrder(t *testing.T, list []*ent.Order, order *models.UserOrder) boo
 	for _, v := range list {
 		if v.ID == int(*order.ID) && v.Description == *order.Description &&
 			v.Quantity == int(*order.Quantity) && v.Edges.Users.ID == int(*order.User.ID) &&
-			strfmt.DateTime(v.RentStart).String() == order.RentStart.String() &&
-			strfmt.DateTime(v.RentEnd).String() == order.RentEnd.String() &&
+			strfmt.DateTime(v.RentStart.UTC()).String() == order.RentStart.String() &&
+			strfmt.DateTime(v.RentEnd.UTC()).String() == order.RentEnd.String() &&
 			v.Edges.Equipments[0].Description == *order.Equipments[0].Description &&
 			v.Edges.OrderStatus[0].ID == int(*order.LastStatus.ID) {
 			return true

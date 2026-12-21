@@ -506,8 +506,10 @@ func (s *EquipmentStatusTestSuite) Test_Patch_EquipmentStatusEditDatesFunc_OK() 
 	request := http.Request{}
 	ctx := request.Context()
 
-	startDate := time.Date(2023, time.February, 14, 12, 34, 56, 0, time.UTC)
-	endDate := startDate.AddDate(0, 0, 10)
+	loc, err := time.LoadLocation("America/New_York")
+	require.NoError(t, err)
+	startDate := time.Date(2026, time.October, 30, 12, 0, 0, 0, loc)
+	endDate := time.Date(2026, time.October, 31, 12, 0, 0, 0, loc)
 
 	data := eqStatus.UpdateRepairedEquipmentStatusDatesParams{
 		HTTPRequest:       &request,
@@ -518,13 +520,8 @@ func (s *EquipmentStatusTestSuite) Test_Patch_EquipmentStatusEditDatesFunc_OK() 
 		},
 	}
 
-	reduceOneDayFromCurrentStartDate := strfmt.DateTime(
-		time.Time(startDate).AddDate(0, 0, -1),
-	)
-
-	addOneDayToCurrentEndDate := strfmt.DateTime(
-		time.Time(endDate).AddDate(0, 0, 1),
-	)
+	reduceOneDayFromCurrentStartDate := strfmt.DateTime(startDate.Add(-24 * time.Hour))
+	addOneDayToCurrentEndDate := strfmt.DateTime(endDate.Add(24 * time.Hour))
 
 	eqStatusModel := models.EquipmentStatus{
 		StartDate: &reduceOneDayFromCurrentStartDate,
@@ -564,7 +561,7 @@ func (s *EquipmentStatusTestSuite) Test_Patch_EquipmentStatusEditDatesFunc_OK() 
 	s.orderStatusRepository.AssertExpectations(t)
 
 	actualEquipmentStatusResponse := &models.EquipmentStatusRepairResponse{}
-	err := json.Unmarshal(responseRecorder.Body.Bytes(), actualEquipmentStatusResponse)
+	err = json.Unmarshal(responseRecorder.Body.Bytes(), actualEquipmentStatusResponse)
 	if err != nil {
 		t.Errorf("unable to unmarshal response body: %v", err)
 	}
@@ -574,14 +571,10 @@ func (s *EquipmentStatusTestSuite) Test_Patch_EquipmentStatusEditDatesFunc_OK() 
 		t, int64(updatedEqStatus.Edges.Equipments.ID),
 		*actualEquipmentStatusResponse.Data.EquipmentID,
 	)
-	require.Equal(
-		t, (*strfmt.DateTime)(&updatedEqStatus.EndDate),
-		actualEquipmentStatusResponse.Data.EndDate,
-	)
-	require.Equal(
-		t, (*strfmt.DateTime)(&updatedEqStatus.StartDate),
-		actualEquipmentStatusResponse.Data.StartDate,
-	)
+	require.Equal(t, time.Date(2026, time.November, 1, 16, 0, 0, 0, time.UTC),
+		time.Time(*actualEquipmentStatusResponse.Data.EndDate))
+	require.Equal(t, time.Date(2026, time.October, 29, 16, 0, 0, 0, time.UTC),
+		time.Time(*actualEquipmentStatusResponse.Data.StartDate))
 	require.Equal(
 		t, updatedEqStatus.Edges.EquipmentStatusName.Name,
 		*actualEquipmentStatusResponse.Data.StatusName,

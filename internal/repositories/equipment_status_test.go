@@ -361,6 +361,33 @@ func (s *equipmentStatusTestSuite) TestEquipmentStatusRepository_Update_UpdStatu
 
 }
 
+func (s *equipmentStatusTestSuite) TestEquipmentPeriodUTC() {
+	t := s.T()
+	tx, err := s.client.Tx(s.ctx)
+	require.NoError(t, err)
+	ctx := context.WithValue(s.ctx, middlewares.TxContextKey, tx)
+
+	start := time.Date(2026, time.July, 1, 9, 0, 0, 0, time.FixedZone("IST", 5*3600+1800))
+	end := start.Add(time.Hour)
+	id := int64(s.eqStatus.ID)
+	updated, err := s.repository.Update(ctx, &models.EquipmentStatus{
+		ID:        &id,
+		StartDate: (*strfmt.DateTime)(&start),
+		EndDate:   (*strfmt.DateTime)(&end),
+	})
+	require.NoError(t, err)
+	require.Equal(t, start.UTC(), updated.StartDate)
+	require.Equal(t, end.UTC(), updated.EndDate)
+
+	available, err := s.repository.HasStatusByPeriod(ctx, domain.EquipmentStatusAvailable, s.equipment.ID, start, end)
+	require.NoError(t, err)
+	require.False(t, available)
+	available, err = s.repository.HasStatusByPeriod(ctx, domain.EquipmentStatusAvailable, s.equipment.ID, end.Add(time.Minute), end.Add(time.Hour))
+	require.NoError(t, err)
+	require.True(t, available)
+	require.NoError(t, tx.Rollback())
+}
+
 func (s *equipmentStatusTestSuite) TestEquipmentStatusRepository_IsAvailableByPeriod_IntersectsWithAnotherStatusEnding() {
 	t := s.T()
 	ctx := s.ctx
