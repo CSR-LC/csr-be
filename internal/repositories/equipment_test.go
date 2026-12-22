@@ -766,3 +766,125 @@ func mapContainsEquipment(eq *ent.Equipment, m map[int]*ent.Equipment) bool {
 	}
 	return false
 }
+
+func (s *EquipmentSuite) TestEquipmentRepository_CreateUpdateAndReload() {
+	t := s.T()
+	tx, err := s.client.Tx(s.ctx)
+	require.NoError(t, err)
+	defer tx.Rollback()
+	ctx := context.WithValue(s.ctx, middlewares.TxContextKey, tx)
+
+	available := tx.EquipmentStatusName.Query().Where(equipmentstatusname.Name(domain.EquipmentStatusAvailable)).OnlyX(ctx)
+	oldKind := tx.PetKind.Query().OnlyX(ctx)
+	newKind := tx.PetKind.Create().SetName("New kind").SaveX(ctx)
+	receipt := time.Date(2026, time.March, 4, 12, 0, 0, 0, time.Local)
+	input := models.Equipment{
+		Name: new("Carrier"), Title: new("Small carrier"), Description: new("Foldable"),
+		TermsOfUse: "Return clean", Supplier: new("Supplier"), TechnicalIssues: new(false),
+		CompensationCost: new(int64(45)), MaximumDays: new(int64(7)), ReceiptDate: new(receipt.Unix()),
+		InventoryNumber: new("C-10"), PhotoID: new(tx.Photo.Query().OnlyIDX(ctx)),
+		Status: new(int64(available.ID)), Category: new(int64(tx.Category.Query().OnlyIDX(ctx))),
+		Subcategory: int64(tx.Subcategory.Query().OnlyIDX(ctx)), PetSize: new(int64(tx.PetSize.Query().OnlyIDX(ctx))),
+		PetKinds: []int64{int64(oldKind.ID)},
+	}
+	created, err := s.repository.CreateEquipment(ctx, input, available)
+	require.NoError(t, err)
+	require.Equal(t, "C-10", created.InventoryNumber)
+	require.Len(t, created.Edges.PetKinds, 1)
+	require.Equal(t, oldKind.ID, created.Edges.PetKinds[0].ID)
+
+	input.Title = new("Repaired carrier")
+	input.InventoryNumber = new("C-10B")
+	input.TechnicalIssues = new(true)
+	input.Condition = "Latch needs repair"
+	input.PetKinds = []int64{int64(newKind.ID)}
+	updated, err := s.repository.UpdateEquipmentByID(ctx, created.ID, &input)
+	require.NoError(t, err)
+	require.Equal(t, created.ID, updated.ID)
+	require.Equal(t, *input.Title, updated.Title)
+	require.Equal(t, *input.InventoryNumber, updated.InventoryNumber)
+	require.True(t, updated.TechIssue)
+	require.Equal(t, input.Condition, updated.Condition)
+	require.NoError(t, tx.Commit())
+
+	saved := s.client.Equipment.GetX(s.ctx, created.ID)
+	require.Equal(t, "C-10B", saved.InventoryNumber)
+	require.Equal(t, "04.03.2026", saved.ReceiptDate)
+	require.Equal(t, []int{newKind.ID}, saved.QueryPetKinds().IDsX(s.ctx))
+	require.Equal(t, available.ID, saved.QueryCurrentStatus().OnlyIDX(s.ctx))
+}
+
+func (s *EquipmentSuite) TestEquipmentRepository_ArchiveClosesOrderOnce() {
+	t := s.T()
+	tx, err := s.client.Tx(s.ctx)
+	require.NoError(t, err)
+	defer tx.Rollback()
+	ctx := context.WithValue(s.ctx, middlewares.TxContextKey, tx)
+	item := s.equipments[2]
+	archived := tx.EquipmentStatusName.Create().SetName("archived").SaveX(ctx)
+	booked := tx.EquipmentStatusName.Create().SetName(domain.EquipmentStatusBooked).SaveX(ctx)
+	closed := tx.OrderStatusName.Create().SetStatus(domain.OrderStatusClosed).SaveX(ctx)
+	approved := tx.OrderStatusName.Create().SetStatus(domain.OrderStatusApproved).SaveX(ctx)
+	start := time.Now().UTC()
+	rental := tx.Order.Create().SetUsers(s.user).AddEquipmentIDs(item.ID).
+		SetDescription("Rental").SetQuantity(1).SetCurrentStatus(approved).
+		SetRentStart(start).SetRentEnd(start.Add(2 * day)).SaveX(ctx)
+	for _, from := range []time.Time{start, start.Add(day)} {
+		tx.EquipmentStatus.Create().SetEquipments(item).SetOrder(rental).
+			SetEquipmentStatusName(booked).SetStartDate(from).SetEndDate(from.Add(day)).SaveX(ctx)
+	}
+
+	require.NoError(t, s.repository.ArchiveEquipment(ctx, item.ID, s.user.ID))
+	require.NoError(t, tx.Commit())
+
+	item = s.client.Equipment.GetX(s.ctx, item.ID)
+	require.Equal(t, archived.ID, item.QueryCurrentStatus().OnlyIDX(s.ctx))
+	statuses := item.QueryEquipmentStatus().AllX(s.ctx)
+	require.Len(t, statuses, 2)
+	for _, status := range statuses {
+		require.Equal(t, archived.ID, status.QueryEquipmentStatusName().OnlyIDX(s.ctx))
+	}
+	order := s.client.Order.GetX(s.ctx, rental.ID)
+	require.Equal(t, closed.ID, order.QueryCurrentStatus().OnlyIDX(s.ctx))
+	event := order.QueryOrderStatus().OnlyX(s.ctx)
+	require.Equal(t, closed.ID, event.QueryOrderStatusName().OnlyIDX(s.ctx))
+	require.Equal(t, s.user.ID, event.QueryUsers().OnlyIDX(s.ctx))
+	other := s.client.Equipment.GetX(s.ctx, s.equipments[3].ID)
+	require.Equal(t, domain.EquipmentStatusAvailable, other.QueryCurrentStatus().OnlyX(s.ctx).Name)
+}
+
+func (s *EquipmentSuite) TestEquipmentRepository_ArchiveWithoutOrders() {
+	t := s.T()
+	tx, err := s.client.Tx(s.ctx)
+	require.NoError(t, err)
+	defer tx.Rollback()
+	ctx := context.WithValue(s.ctx, middlewares.TxContextKey, tx)
+	archived := tx.EquipmentStatusName.Create().SetName("archived").SaveX(ctx)
+	tx.OrderStatusName.Create().SetStatus(domain.OrderStatusClosed).SaveX(ctx)
+	id := s.equipments[2].ID
+	require.NoError(t, s.repository.ArchiveEquipment(ctx, id, s.user.ID))
+	item, err := s.repository.EquipmentByID(ctx, id)
+	require.NoError(t, err)
+	require.Equal(t, archived.ID, item.Edges.CurrentStatus.ID)
+	require.Zero(t, tx.OrderStatus.Query().CountX(ctx))
+	require.True(t, ent.IsNotFound(s.repository.ArchiveEquipment(ctx, -1, s.user.ID)))
+}
+
+func (s *EquipmentSuite) TestEquipmentRepository_ExpiredBlocksAreHiddenBeforeCleanup() {
+	t := s.T()
+	tx, err := s.client.Tx(s.ctx)
+	require.NoError(t, err)
+	defer tx.Rollback()
+	ctx := context.WithValue(s.ctx, middlewares.TxContextKey, tx)
+	item := s.equipments[5]
+	blocked := tx.EquipmentStatusName.Query().Where(equipmentstatusname.Name(domain.EquipmentStatusNotAvailable)).OnlyX(ctx)
+	now := time.Now().UTC()
+	tx.EquipmentStatus.Create().SetEquipments(item).SetEquipmentStatusName(blocked).
+		SetStartDate(now.Add(-2 * time.Hour)).SetEndDate(now.Add(-time.Hour)).SaveX(ctx)
+	active := tx.EquipmentStatus.Create().SetEquipments(item).SetEquipmentStatusName(blocked).
+		SetStartDate(now.Add(-time.Minute)).SetEndDate(now.Add(time.Hour)).SaveX(ctx)
+	got, err := s.repository.EquipmentByID(ctx, item.ID)
+	require.NoError(t, err)
+	require.Len(t, got.Edges.EquipmentStatus, 1)
+	require.Equal(t, active.ID, got.Edges.EquipmentStatus[0].ID)
+}

@@ -15,6 +15,7 @@ import (
 	"github.com/CSR-LC/csr-be/internal/generated/ent"
 	"github.com/CSR-LC/csr-be/internal/generated/ent/enttest"
 	"github.com/CSR-LC/csr-be/internal/generated/ent/user"
+	"github.com/CSR-LC/csr-be/internal/generated/swagger/models"
 	"github.com/CSR-LC/csr-be/internal/middlewares"
 	"github.com/CSR-LC/csr-be/internal/utils"
 )
@@ -66,7 +67,7 @@ func (s *UserSuite) SetupTest() {
 	}
 }
 
-func (s *UserSuite) TearDownSuite() {
+func (s *UserSuite) TearDownTest() {
 	s.client.Close()
 }
 
@@ -437,4 +438,56 @@ func mapContainsUser(t *testing.T, eq *ent.User, m map[int]*ent.User) bool {
 		}
 	}
 	return false
+}
+
+func (s *UserSuite) TestUserRepository_PartialProfileUpdate() {
+	t := s.T()
+	tx, err := s.client.Tx(s.ctx)
+	require.NoError(t, err)
+	defer tx.Rollback()
+	ctx := context.WithValue(s.ctx, middlewares.TxContextKey, tx)
+	repo := NewUserRepository()
+	target := s.users[1]
+	require.Error(t, repo.UpdateUserByID(ctx, target.ID, nil))
+	patch := &models.PatchUserRequest{
+		Name: "Alex", Surname: "Lee", PhoneNumber: "5550100",
+		OrgName: "Shelter", Website: "https://example.com",
+	}
+	require.NoError(t, repo.UpdateUserByID(ctx, target.ID, patch))
+	require.NoError(t, repo.UpdateUserByID(ctx, target.ID, &models.PatchUserRequest{PhoneNumber: "5550101"}))
+
+	got, err := repo.GetUserByID(ctx, target.ID)
+	require.NoError(t, err)
+	require.Equal(t, &patch.Name, got.Name)
+	require.Equal(t, &patch.Surname, got.Surname)
+	require.Equal(t, &patch.OrgName, got.OrgName)
+	require.Equal(t, &patch.Website, got.Website)
+	require.Equal(t, new("5550101"), got.Phone)
+	require.Equal(t, target.Login, got.Login)
+	require.Equal(t, target.Email, got.Email)
+	other, err := repo.GetUserByID(ctx, s.users[2].ID)
+	require.NoError(t, err)
+	require.Equal(t, s.users[2].Name, other.Name)
+	require.Nil(t, other.Phone)
+}
+
+func (s *UserSuite) TestUserRepository_ConfirmAndUndoRegistration() {
+	t := s.T()
+	tx, err := s.client.Tx(s.ctx)
+	require.NoError(t, err)
+	defer tx.Rollback()
+	ctx := context.WithValue(s.ctx, middlewares.TxContextKey, tx)
+	repo := NewUserRepository()
+	login := s.users[1].Login
+	require.NoError(t, repo.ConfirmRegistration(ctx, login))
+	confirmed, err := repo.GetUserByLogin(ctx, login)
+	require.NoError(t, err)
+	require.True(t, confirmed.IsRegistrationConfirmed)
+	other, err := repo.GetUserByLogin(ctx, s.users[2].Login)
+	require.NoError(t, err)
+	require.False(t, other.IsRegistrationConfirmed)
+	require.NoError(t, repo.UnConfirmRegistration(ctx, login))
+	unconfirmed, err := repo.GetUserByLogin(ctx, login)
+	require.NoError(t, err)
+	require.False(t, unconfirmed.IsRegistrationConfirmed)
 }
