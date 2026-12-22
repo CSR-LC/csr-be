@@ -60,7 +60,7 @@ func SetupAPI(entClient *ent.Client, lg *zap.Logger, conf *config.AppConfig) (*r
 	tokenManager := services.NewTokenManager(userRepository, tokenRepository, jwtSecret, lg)
 	changeEmailService := services.NewEmailChangeService(
 		mailSendClient, userRepository,
-		emailConfirmRepository, lg,
+		emailConfirmRepository, lg, conf.Email.ConfirmLinkExpiration,
 	)
 	// swagger api
 	api := operations.NewBeAPI(swaggerSpec)
