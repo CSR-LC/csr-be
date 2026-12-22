@@ -31,7 +31,7 @@ func (p *confirmEmailRepository) CreateToken(ctx context.Context, token string, 
 			return errDelete
 		}
 	}
-	_, err = tx.EmailConfirm.Create().SetToken(token).SetTTL(ttl).SetEmail(email).
+	_, err = tx.EmailConfirm.Create().SetToken(token).SetTTL(ttl.UTC()).SetEmail(email).
 		SetUsersID(userID).Save(ctx)
 	return err
 }

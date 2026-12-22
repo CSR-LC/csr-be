@@ -20,13 +20,14 @@ type emailChange struct {
 }
 
 func NewEmailChangeService(senderClient domain.Sender, userRepository domain.UserRepository,
-	emailConfirmRepository domain.EmailConfirmRepository, logger *zap.Logger,
+	emailConfirmRepository domain.EmailConfirmRepository, logger *zap.Logger, ttl time.Duration,
 ) domain.ChangeEmailService {
 	return &emailChange{
 		Sender:                 senderClient,
 		UserRepository:         userRepository,
 		EmailConfirmRepository: emailConfirmRepository,
 		logger:                 logger,
+		ttl:                    ttl,
 	}
 }
 
